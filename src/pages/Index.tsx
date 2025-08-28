@@ -3,6 +3,7 @@ import { KPICards } from "@/components/dashboard/KPICards";
 import { ChartsSection } from "@/components/dashboard/ChartsSection";
 import { WashingtonMap } from "@/components/dashboard/WashingtonMap";
 import { DataTable } from "@/components/dashboard/DataTable";
+import { AnalyticsInsights } from "@/components/dashboard/AnalyticsInsights";
 
 const Index = () => {
   return (
@@ -20,17 +21,26 @@ const Index = () => {
         {/* Charts Section */}
         <section>
           <div className="mb-6">
-            <h2 className="text-2xl font-bold text-foreground mb-2">Analytics & Insights</h2>
-            <p className="text-muted-foreground">Visual representation of EV adoption trends and distribution</p>
+            <h2 className="text-2xl font-bold text-foreground mb-2">Market Analysis & Trends</h2>
+            <p className="text-muted-foreground">Comprehensive visual analysis of EV adoption patterns, market share, and growth trends</p>
           </div>
           <ChartsSection />
+        </section>
+
+        {/* Analytics Insights Section */}
+        <section>
+          <div className="mb-6">
+            <h2 className="text-2xl font-bold text-foreground mb-2">Strategic Insights & Recommendations</h2>
+            <p className="text-muted-foreground">Data-driven insights and strategic recommendations for EV policy and market development</p>
+          </div>
+          <AnalyticsInsights />
         </section>
 
         {/* Map Section */}
         <section>
           <div className="mb-6">
-            <h2 className="text-2xl font-bold text-foreground mb-2">Geographic Distribution</h2>
-            <p className="text-muted-foreground">EV adoption patterns across Washington State counties</p>
+            <h2 className="text-2xl font-bold text-foreground mb-2">Geographic Distribution Analysis</h2>
+            <p className="text-muted-foreground">Regional EV adoption patterns and county-level market penetration across Washington State</p>
           </div>
           <WashingtonMap />
         </section>
@@ -38,8 +48,8 @@ const Index = () => {
         {/* Data Table Section */}
         <section>
           <div className="mb-6">
-            <h2 className="text-2xl font-bold text-foreground mb-2">Vehicle Registry</h2>
-            <p className="text-muted-foreground">Detailed vehicle data with search and filtering capabilities</p>
+            <h2 className="text-2xl font-bold text-foreground mb-2">Vehicle Registry Explorer</h2>
+            <p className="text-muted-foreground">Interactive data exploration with advanced search, filtering, and detailed vehicle specifications</p>
           </div>
           <DataTable />
         </section>

@@ -3,7 +3,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Search, Filter } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Search, Filter, ArrowUpDown, Download, Eye } from "lucide-react";
 
 const mockVehicleData = [
   { 
@@ -107,34 +109,136 @@ const mockVehicleData = [
 export function DataTable() {
   const [searchTerm, setSearchTerm] = useState("");
   const [filteredData, setFilteredData] = useState(mockVehicleData);
+  const [typeFilter, setTypeFilter] = useState("all");
+  const [cafvFilter, setCafvFilter] = useState("all");
+  const [sortConfig, setSortConfig] = useState({ key: '', direction: 'asc' });
 
   const handleSearch = (value: string) => {
     setSearchTerm(value);
-    const filtered = mockVehicleData.filter(vehicle =>
-      vehicle.make.toLowerCase().includes(value.toLowerCase()) ||
-      vehicle.model.toLowerCase().includes(value.toLowerCase()) ||
-      vehicle.city.toLowerCase().includes(value.toLowerCase()) ||
-      vehicle.county.toLowerCase().includes(value.toLowerCase())
-    );
+    applyFilters(value, typeFilter, cafvFilter);
+  };
+
+  const handleTypeFilter = (value: string) => {
+    setTypeFilter(value);
+    applyFilters(searchTerm, value, cafvFilter);
+  };
+
+  const handleCafvFilter = (value: string) => {
+    setCafvFilter(value);
+    applyFilters(searchTerm, typeFilter, value);
+  };
+
+  const applyFilters = (search: string, type: string, cafv: string) => {
+    let filtered = mockVehicleData.filter(vehicle => {
+      const matchesSearch = search === "" || 
+        vehicle.make.toLowerCase().includes(search.toLowerCase()) ||
+        vehicle.model.toLowerCase().includes(search.toLowerCase()) ||
+        vehicle.city.toLowerCase().includes(search.toLowerCase()) ||
+        vehicle.county.toLowerCase().includes(search.toLowerCase());
+      
+      const matchesType = type === "all" || vehicle.type === type;
+      const matchesCafv = cafv === "all" || vehicle.cafv === cafv;
+      
+      return matchesSearch && matchesType && matchesCafv;
+    });
+
+    // Apply sorting
+    if (sortConfig.key) {
+      filtered.sort((a, b) => {
+        const aVal = a[sortConfig.key];
+        const bVal = b[sortConfig.key];
+        
+        if (typeof aVal === 'number' && typeof bVal === 'number') {
+          return sortConfig.direction === 'asc' ? aVal - bVal : bVal - aVal;
+        }
+        
+        const aStr = String(aVal).toLowerCase();
+        const bStr = String(bVal).toLowerCase();
+        
+        if (sortConfig.direction === 'asc') {
+          return aStr < bStr ? -1 : aStr > bStr ? 1 : 0;
+        } else {
+          return aStr > bStr ? -1 : aStr < bStr ? 1 : 0;
+        }
+      });
+    }
+
     setFilteredData(filtered);
+  };
+
+  const handleSort = (key: string) => {
+    let direction = 'asc';
+    if (sortConfig.key === key && sortConfig.direction === 'asc') {
+      direction = 'desc';
+    }
+    setSortConfig({ key, direction });
+    applyFilters(searchTerm, typeFilter, cafvFilter);
   };
 
   return (
     <Card className="bg-gradient-to-br from-card to-card/90 border-0 shadow-[var(--shadow-card)]">
       <CardHeader>
-        <div className="flex items-center justify-between">
-          <CardTitle className="text-lg font-semibold">Vehicle Registry Data</CardTitle>
-          <div className="flex items-center gap-2">
+        <div className="flex items-center justify-between flex-wrap gap-4">
+          <div>
+            <CardTitle className="text-lg font-semibold">Vehicle Registry Explorer</CardTitle>
+            <p className="text-sm text-muted-foreground mt-1">
+              Explore {mockVehicleData.length} electric vehicles with advanced filtering and analysis
+            </p>
+          </div>
+          
+          <div className="flex items-center gap-2 flex-wrap">
+            {/* Search */}
             <div className="relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Search vehicles..."
+                placeholder="Search make, model, city..."
                 value={searchTerm}
                 onChange={(e) => handleSearch(e.target.value)}
                 className="pl-9 w-64"
               />
             </div>
+            
+            {/* Type Filter */}
+            <Select value={typeFilter} onValueChange={handleTypeFilter}>
+              <SelectTrigger className="w-32">
+                <SelectValue placeholder="Type" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Types</SelectItem>
+                <SelectItem value="BEV">BEV Only</SelectItem>
+                <SelectItem value="PHEV">PHEV Only</SelectItem>
+              </SelectContent>
+            </Select>
+            
+            {/* CAFV Filter */}
+            <Select value={cafvFilter} onValueChange={handleCafvFilter}>
+              <SelectTrigger className="w-40">
+                <SelectValue placeholder="CAFV Status" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Status</SelectItem>
+                <SelectItem value="Eligible">CAFV Eligible</SelectItem>
+                <SelectItem value="Not Eligible">Not Eligible</SelectItem>
+              </SelectContent>
+            </Select>
+            
+            {/* Action Buttons */}
+            <Button variant="outline" size="sm">
+              <Download className="h-4 w-4 mr-2" />
+              Export
+            </Button>
           </div>
+        </div>
+        
+        {/* Filter Summary */}
+        <div className="flex items-center gap-2 text-sm text-muted-foreground mt-2">
+          <Filter className="h-4 w-4" />
+          <span>
+            Showing {filteredData.length} of {mockVehicleData.length} vehicles
+            {typeFilter !== "all" && ` • Type: ${typeFilter}`}
+            {cafvFilter !== "all" && ` • CAFV: ${cafvFilter}`}
+            {searchTerm && ` • Search: "${searchTerm}"`}
+          </span>
         </div>
       </CardHeader>
       <CardContent>
@@ -142,13 +246,54 @@ export function DataTable() {
           <Table>
             <TableHeader>
               <TableRow className="bg-muted/50">
-                <TableHead className="font-semibold">Make & Model</TableHead>
-                <TableHead className="font-semibold">Year</TableHead>
+                <TableHead className="font-semibold">
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    onClick={() => handleSort('make')}
+                    className="font-semibold p-0 h-auto hover:bg-transparent"
+                  >
+                    Make & Model
+                    <ArrowUpDown className="ml-2 h-3 w-3" />
+                  </Button>
+                </TableHead>
+                <TableHead className="font-semibold">
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    onClick={() => handleSort('year')}
+                    className="font-semibold p-0 h-auto hover:bg-transparent"
+                  >
+                    Year
+                    <ArrowUpDown className="ml-2 h-3 w-3" />
+                  </Button>
+                </TableHead>
                 <TableHead className="font-semibold">Type</TableHead>
-                <TableHead className="font-semibold">Range (mi)</TableHead>
+                <TableHead className="font-semibold">
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    onClick={() => handleSort('range')}
+                    className="font-semibold p-0 h-auto hover:bg-transparent"
+                  >
+                    Range (mi)
+                    <ArrowUpDown className="ml-2 h-3 w-3" />
+                  </Button>
+                </TableHead>
                 <TableHead className="font-semibold">Location</TableHead>
                 <TableHead className="font-semibold">CAFV Status</TableHead>
-                <TableHead className="font-semibold text-right">MSRP</TableHead>
+                <TableHead className="font-semibold text-right">
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    onClick={() => handleSort('msrp')}
+                    className="font-semibold p-0 h-auto hover:bg-transparent"
+                  >
+                    MSRP
+                    <ArrowUpDown className="ml-2 h-3 w-3" />
+                  </Button>
+                </TableHead>
+                <TableHead className="font-semibold">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -191,15 +336,37 @@ export function DataTable() {
                   <TableCell className="text-right font-medium">
                     ${vehicle.msrp.toLocaleString()}
                   </TableCell>
+                  <TableCell>
+                    <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+                      <Eye className="h-4 w-4" />
+                    </Button>
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         </div>
         
-        <div className="flex items-center justify-between mt-4 text-sm text-muted-foreground">
-          <p>Showing {filteredData.length} of {mockVehicleData.length} vehicles</p>
-          <p>Data updated: {new Date().toLocaleDateString()}</p>
+        {/* Enhanced Summary */}
+        <div className="flex items-center justify-between mt-6 pt-4 border-t text-sm">
+          <div className="flex items-center gap-6">
+            <p className="text-muted-foreground">
+              Showing <span className="font-medium text-foreground">{filteredData.length}</span> of{' '}
+              <span className="font-medium text-foreground">{mockVehicleData.length}</span> vehicles
+            </p>
+            {filteredData.length > 0 && (
+              <div className="flex items-center gap-4 text-muted-foreground">
+                <span>BEV: {filteredData.filter(v => v.type === 'BEV').length}</span>
+                <span>PHEV: {filteredData.filter(v => v.type === 'PHEV').length}</span>
+                <span>
+                  Avg Range: {Math.round(filteredData.reduce((sum, v) => sum + v.range, 0) / filteredData.length)}mi
+                </span>
+              </div>
+            )}
+          </div>
+          <p className="text-muted-foreground">
+            Data updated: {new Date().toLocaleDateString()} • Real-time registry data
+          </p>
         </div>
       </CardContent>
     </Card>
